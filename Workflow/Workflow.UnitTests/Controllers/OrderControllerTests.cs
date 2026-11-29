@@ -139,7 +139,8 @@ public sealed class OrderControllerTests
     {
         State("o", customStatus: OrderProcessingWorkflow.AwaitingOfferStatus);
 
-        (await _controller.Respond("o", new OfferResponse(true))).Should().BeOfType<AcceptedResult>();
+        (await _controller.Respond("o", new OfferResponse(true))).Should().BeOfType<AcceptedAtActionResult>()
+            .Which.ActionName.Should().Be(nameof(OrderController.Get));
         _client.Verify(c => c.RaiseEventAsync("o", OrderProcessingWorkflow.OfferResponseEvent, It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Once());
     }
 

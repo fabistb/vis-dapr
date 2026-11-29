@@ -20,8 +20,8 @@ public sealed class ReserveStockActivityTests
     public async Task ReserveStock_ReturnsInventoryResult(bool reserved)
     {
         var order = _fixture.Create<OrderRequest>();
-        var inventory = new Mock<IInMemoryInventory>();
-        inventory.Setup(i => i.TryReserve(order.OrderId, order.Items)).Returns(reserved);
+        var inventory = new Mock<IInventory>();
+        inventory.Setup(i => i.TryReserveAsync(order.OrderId, order.Items)).ReturnsAsync(reserved);
 
         var result = await new ReserveStockActivity(inventory.Object).RunAsync(_ctx, order);
 

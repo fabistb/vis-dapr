@@ -4,11 +4,11 @@ using Workflow.Services;
 
 namespace Workflow.Activities;
 
-internal sealed class ReleaseStockActivity(IInMemoryInventory inventory) : WorkflowActivity<OrderRequest, bool>
+internal sealed class ReleaseStockActivity(IInventory inventory) : WorkflowActivity<OrderRequest, bool>
 {
-    public override Task<bool> RunAsync(WorkflowActivityContext context, OrderRequest input)
+    public override async Task<bool> RunAsync(WorkflowActivityContext context, OrderRequest input)
     {
-        inventory.Release(input.OrderId);
-        return Task.FromResult(true);
+        await inventory.ReleaseAsync(input.OrderId);
+        return true;
     }
 }

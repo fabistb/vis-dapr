@@ -17,7 +17,7 @@ public sealed class CalculatePriceActivityTests
     [TestMethod]
     public async Task CalculatePrice_BelowThreshold_NoDiscount()
     {
-        var inventory = new Mock<IInMemoryInventory>();
+        var inventory = new Mock<IInventory>();
         inventory.Setup(i => i.GetUnitPrice("widget")).Returns(10m);
 
         var total = await new CalculatePriceActivity(inventory.Object).RunAsync(_ctx, Order(new OrderItem("widget", 9)));
@@ -28,7 +28,7 @@ public sealed class CalculatePriceActivityTests
     [TestMethod]
     public async Task CalculatePrice_AtThreshold_Applies10PercentDiscount()
     {
-        var inventory = new Mock<IInMemoryInventory>();
+        var inventory = new Mock<IInventory>();
         inventory.Setup(i => i.GetUnitPrice("widget")).Returns(10m);
 
         var total = await new CalculatePriceActivity(inventory.Object).RunAsync(_ctx, Order(new OrderItem("widget", 10)));
@@ -39,7 +39,7 @@ public sealed class CalculatePriceActivityTests
     [TestMethod]
     public async Task CalculatePrice_UnknownProduct_Throws()
     {
-        var inventory = new Mock<IInMemoryInventory>();
+        var inventory = new Mock<IInventory>();
 
         var act = () => new CalculatePriceActivity(inventory.Object).RunAsync(_ctx, Order(new OrderItem("nope", 1)));
 

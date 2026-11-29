@@ -9,7 +9,8 @@ public static class WorkflowServiceCollectionExtensions
 {
     public static IServiceCollection AddOrderWorkflows(this IServiceCollection services)
     {
-        services.AddSingleton<IInMemoryInventory, InMemoryInventory>();
+        services.AddDaprClient();
+        services.AddSingleton<IInventory, StateStoreInventory>();
         services.AddDaprWorkflow(options =>
         {
             options.RegisterWorkflow<OrderProcessingWorkflow>();

@@ -58,8 +58,9 @@ public class OrderController(IDaprWorkflowClient workflowClient) : ControllerBas
     [HttpPost("{id}/response")]
     public async Task<IActionResult> Respond(string id, [FromBody] OfferResponse response)
     {
-        // Dapr silently drops events for unknown or finished workflows, so check first.
-        // Best-effort: the workflow can time out between check and raise; 202 means submitted, poll GET for the outcome.
+        // Dapr has no conditional raise, so this pre-check only rejects the obvious cases.
+        // The workflow can still time out before the event lands: 202 means submitted, and the
+        // workflow output (Location: GET) is the source of truth, e.g. Expired instead of Completed.
         var state = await workflowClient.GetWorkflowStateAsync(id, getInputsAndOutputs: true);
         if (!state.Exists) return NotFound();
         if (state.IsWorkflowCompleted) return Conflict($"Order {id} is already {state.RuntimeStatus}");
@@ -67,6 +68,6 @@ public class OrderController(IDaprWorkflowClient workflowClient) : ControllerBas
             return Conflict($"Order {id} is not waiting for an offer response");
 
         await workflowClient.RaiseEventAsync(id, OrderProcessingWorkflow.OfferResponseEvent, response);
-        return Accepted();
+        return AcceptedAtAction(nameof(Get), new { id, v = HttpContext.RequestedApiVersion?.ToString() }, null);
     }
 }

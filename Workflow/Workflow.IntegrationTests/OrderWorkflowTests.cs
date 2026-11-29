@@ -1,11 +1,13 @@
 using Dapr.Testcontainers.Common;
 using Dapr.Testcontainers.Common.Testing;
 using Dapr.Testcontainers.Harnesses;
+using Dapr.Client;
 using Dapr.Workflow;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Workflow.Infrastructure;
 using Workflow.Models;
+using Workflow.Services;
 using Workflow.Workflows;
 
 [assembly: DoNotParallelize]
@@ -90,6 +92,17 @@ public sealed class OrderWorkflowTests
         var ex = await Assert.ThrowsAsync<RpcException>(() => StartAsync(id, Order(id)));
 
         StringAssert.Contains(ex.Status.Detail, "already exists");
+    }
+
+    [TestMethod]
+    public async Task ConcurrentReservations_NeverOversell()
+    {
+        // Only test using gizmo (stock 5); each call is a separate instance, like separate replicas.
+        var dapr = _scope.ServiceProvider.GetRequiredService<DaprClient>();
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
+            new StateStoreInventory(dapr).TryReserveAsync($"order-{Guid.NewGuid()}", [new OrderItem("gizmo", 1)])));
+
+        Assert.AreEqual(5, results.Count(r => r));
     }
 
     private static OrderRequest Order(string id, string customer = "alice", TimeSpan? timeout = null, string product = "widget") =>

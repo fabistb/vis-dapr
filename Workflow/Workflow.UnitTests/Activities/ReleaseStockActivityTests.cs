@@ -17,10 +17,10 @@ public sealed class ReleaseStockActivityTests
     public async Task ReleaseStock_ReleasesOrderItems()
     {
         var order = _fixture.Create<OrderRequest>();
-        var inventory = new Mock<IInMemoryInventory>();
+        var inventory = new Mock<IInventory>();
 
         await new ReleaseStockActivity(inventory.Object).RunAsync(_ctx, order);
 
-        inventory.Verify(i => i.Release(order.OrderId), Times.Once);
+        inventory.Verify(i => i.ReleaseAsync(order.OrderId), Times.Once);
     }
 }

@@ -20,8 +20,8 @@ public sealed class CheckStockActivityTests
     public async Task CheckStock_ReturnsInventoryAvailability(bool available)
     {
         var item = _fixture.Create<OrderItem>();
-        var inventory = new Mock<IInMemoryInventory>();
-        inventory.Setup(i => i.IsAvailable(item.ProductId, item.Quantity)).Returns(available);
+        var inventory = new Mock<IInventory>();
+        inventory.Setup(i => i.IsAvailableAsync(item.ProductId, item.Quantity)).ReturnsAsync(available);
 
         var result = await new CheckStockActivity(inventory.Object).RunAsync(_ctx, item);
 

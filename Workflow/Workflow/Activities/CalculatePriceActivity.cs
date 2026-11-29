@@ -4,7 +4,7 @@ using Workflow.Services;
 
 namespace Workflow.Activities;
 
-internal sealed class CalculatePriceActivity(IInMemoryInventory inventory) : WorkflowActivity<OrderRequest, decimal>
+internal sealed class CalculatePriceActivity(IInventory inventory) : WorkflowActivity<OrderRequest, decimal>
 {
     private const decimal DiscountThreshold = 100m;
     private const decimal DiscountRate = 0.10m;
