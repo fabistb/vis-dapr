@@ -1,4 +1,5 @@
 using Dapr.AI.Conversation;
+using Dapr.AI.Conversation.ConversationRoles;
 using Dapr.Client;
 using Main.Models;
 
@@ -15,15 +16,11 @@ public class ConversationService : IConversationService
     
     public async Task<string> Conversation(ConversationDto conversation)
     {
-        var response = await _conversationClient.ConverseAsync("conversation",
-            new List<DaprConversationInput>
-            {
-                new DaprConversationInput(
-                    conversation.Prompt,
-                    DaprConversationRole.Generic)
-            });
+        var response = await _conversationClient.ConverseAsync(
+            [new ConversationInput([new UserMessage { Content = [new MessageContent(conversation.Prompt)] }])],
+            new ConversationOptions("conversation"));
 
-        var output = response.Outputs.Aggregate(string.Empty, (current, resp) => current + resp.Result);
+        var output = string.Concat(response.Outputs.SelectMany(o => o.Choices).Select(c => c.Message.Content));
         return output;
     }
 }

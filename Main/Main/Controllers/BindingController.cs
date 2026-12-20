@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Main.Models;
 using Main.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -66,9 +67,9 @@ public class BindingController : ControllerBase
 
     [HttpPost]
     [Route("/servicebusqueue")]
-    public async Task<IActionResult> ReceiveServiceBusMessage([FromBody] ServiceBusMessageDto message)
+    public IActionResult ReceiveServiceBusMessage([FromBody] ServiceBusMessageDto message)
     {
-        _logger.LogInformation("ServiceBus Queue message: {message}", message.Message);
+        _logger.LogInformation("ServiceBus Queue message: {Message}", message.Message);
 
         return Ok();
     }

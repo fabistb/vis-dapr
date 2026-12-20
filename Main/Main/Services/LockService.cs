@@ -17,13 +17,13 @@ public class LockService : ILockService
     {
         var fileLock = await _daprClient.Lock("lockstore", "resource_1", "main", 120);
 
-        _logger.LogInformation(fileLock.Success ? "resource locked!" : "locking the resource hasn't worked.");
+        _logger.LogInformation("Lock acquired: {Success}", fileLock.Success);
     }
 
     public async Task UnlockResource()
     {
         var lockResponse = await _daprClient.Unlock("lockstore", "resource_1", "main");
         
-        _logger.LogInformation("lock status: {status}", lockResponse.status);
+        _logger.LogInformation("lock status: {Status}", lockResponse.status);
     }
 }

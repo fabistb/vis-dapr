@@ -1,0 +1,12 @@
+version: 1
+apps:
+  - appID: main
+    appDirPath: ./Main/
+    appPort: 5070
+    daprHTTPPort: 3570
+    daprGRPCPort: 53570
+    metricsPort: 9570
+    resourcesPaths:
+      - ./components
+    configFilePath: ./configuration.yaml
+    command: ["dotnet", "run"]
