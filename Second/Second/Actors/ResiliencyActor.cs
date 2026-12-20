@@ -26,6 +26,8 @@ public class ResiliencyActor : Actor, IResiliencyActor, IRemindable
         if (state.HasValue)
         {
             state.Value.CallCount++;
+            await StateManager.SetStateAsync(StateName, state.Value);
+            await StateManager.SaveStateAsync();
 
             if (state.Value.CallCount >= 200)
             {
