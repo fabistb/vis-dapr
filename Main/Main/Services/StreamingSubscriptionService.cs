@@ -11,6 +11,7 @@ public sealed class StreamingSubscriptionService(
     private const string PubSubName = "messagebus";
     private readonly ConcurrentDictionary<string, IAsyncDisposable> _subscriptions = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly CancellationTokenSource _shutdown = new();
     private bool _disposed;
 
     public async Task<bool> SubscribeAsync(string topic)
@@ -22,7 +23,7 @@ public sealed class StreamingSubscriptionService(
             if (_subscriptions.ContainsKey(topic))
                 return false;
 
-            // Not tied to a request token: the stream must outlive the HTTP call that created it.
+            // Tied to the service lifetime, not the HTTP request: the stream must outlive the call that created it.
             _subscriptions[topic] = await client.SubscribeAsync(
                 PubSubName,
                 topic,
@@ -32,7 +33,7 @@ public sealed class StreamingSubscriptionService(
                     logger.LogInformation("Streaming message on {Topic}: {Payload}", topic, Encoding.UTF8.GetString(message.Data.Span));
                     return Task.FromResult(TopicResponseAction.Success);
                 },
-                CancellationToken.None);
+                _shutdown.Token);
             return true;
         }
         finally
@@ -62,6 +63,7 @@ public sealed class StreamingSubscriptionService(
 
     public async ValueTask DisposeAsync()
     {
+        await _shutdown.CancelAsync(); // abort a hanging stream setup so the gate below is released
         await _gate.WaitAsync();
         try
         {
@@ -82,6 +84,7 @@ public sealed class StreamingSubscriptionService(
         }
         finally
         {
+            _shutdown.Dispose();
             _gate.Release(); // semaphore intentionally not disposed: late waiters then hit _disposed instead of ObjectDisposedException from the semaphore
         }
     }
