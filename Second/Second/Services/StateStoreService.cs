@@ -5,7 +5,8 @@ namespace Second.Services;
 
 public class StateStoreService : IStateStoreService
 {
-    private const string Key = "123456";
+    internal const string StoreName = "sharedstatestore";
+    internal const string Key = "123456";
     
     private readonly DaprClient _daprClient;
 
@@ -16,7 +17,7 @@ public class StateStoreService : IStateStoreService
     
     public async Task<StateStoreDto> GetSharedState()
     {
-        var result = await _daprClient.GetStateAsync<StateStoreDto>("sharedstatestore", Key);
+        var result = await _daprClient.GetStateAsync<StateStoreDto>(StoreName, Key);
 
         return result;
     }

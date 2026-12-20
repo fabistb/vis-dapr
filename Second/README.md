@@ -27,3 +27,10 @@ Stop with `dapr stop -f .`.
 `dapr.yaml` starts the sidecar and the app (`dotnet run` with the `Second` launch profile).
 Starting the app alone (IDE or `dotnet run`) starts no sidecar, so Dapr calls and actors fail.
 To debug from the IDE, start via `dapr run -f .` and attach the debugger to the `Second` process.
+
+## Tests
+```sh
+cd Second
+dotnet test --solution Second.sln
+```
+Docker is required: the integration tests start Dapr and Redis with Testcontainers.

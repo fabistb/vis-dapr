@@ -7,6 +7,12 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="Second.UnitTests" />
+      <InternalsVisibleTo Include="Second.IntegrationTests" />
+      <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+    </ItemGroup>
+
+    <ItemGroup>
       <PackageReference Include="Dapr.Actors.AspNetCore" Version="1.19.1" />
       <PackageReference Include="Dapr.AspNetCore" Version="1.19.1" />
       <PackageReference Include="Asp.Versioning.Mvc" Version="10.2.1" />
