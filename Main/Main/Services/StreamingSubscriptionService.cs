@@ -8,7 +8,6 @@ public sealed class StreamingSubscriptionService(
     DaprPublishSubscribeClient client,
     ILogger<StreamingSubscriptionService> logger) : IStreamingSubscriptionService, IAsyncDisposable
 {
-    private const string PubSubName = "messagebus";
     private readonly ConcurrentDictionary<string, IAsyncDisposable> _subscriptions = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly CancellationTokenSource _shutdown = new();
@@ -25,7 +24,7 @@ public sealed class StreamingSubscriptionService(
 
             // Tied to the service lifetime, not the HTTP request: the stream must outlive the call that created it.
             _subscriptions[topic] = await client.SubscribeAsync(
-                PubSubName,
+                PubSubService.PubSubName,
                 topic,
                 new DaprSubscriptionOptions(new MessageHandlingPolicy(TimeSpan.FromSeconds(30), TopicResponseAction.Retry)),
                 (message, _) =>

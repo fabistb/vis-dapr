@@ -1,0 +1,18 @@
+<Project Sdk="MSTest.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <NoWarn>$(NoWarn);DAPR_CONVERSATION;DAPR_CRYPTOGRAPHY;DAPR_DISTRIBUTEDLOCK</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Dapr.Testcontainers" Version="1.19.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Main\Main.csproj" />
+    </ItemGroup>
+
+</Project>

@@ -9,6 +9,11 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="Main.UnitTests" />
+      <InternalsVisibleTo Include="Main.IntegrationTests" />
+    </ItemGroup>
+
+    <ItemGroup>
       <PackageReference Include="CommunityToolkit.HighPerformance" Version="8.4.2" />
       <PackageReference Include="Dapr.Actors.AspNetCore" Version="1.19.1" />
       <PackageReference Include="Dapr.AI" Version="1.19.1" />

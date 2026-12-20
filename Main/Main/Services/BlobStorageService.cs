@@ -7,6 +7,8 @@ namespace Main.Services;
 
 public class BlobStorageService : IBlobStorageService
 {
+    internal const string BindingName = "storagebinding";
+
     private readonly DaprClient _daprClient;
 
     public BlobStorageService(DaprClient daprClient)
@@ -16,7 +18,7 @@ public class BlobStorageService : IBlobStorageService
     
     public async Task<string> Create(CreateBlobDto request)
     {
-        var bindingRequest = new BindingRequest("storagebinding", "create")
+        var bindingRequest = new BindingRequest(BindingName, "create")
         {
             Data = JsonSerializer.SerializeToUtf8Bytes(request.Data),
             Metadata = 
@@ -32,7 +34,7 @@ public class BlobStorageService : IBlobStorageService
 
     public async Task<object?> Get(string blobName, bool metadata)
     {
-        var bindingRequest = new BindingRequest("storagebinding", "get")
+        var bindingRequest = new BindingRequest(BindingName, "get")
         {
             Data = null,
             Metadata =
@@ -48,7 +50,7 @@ public class BlobStorageService : IBlobStorageService
 
     public async Task<object?> List(BlobStorageListDto request)
     {
-        var bindingRequest = new BindingRequest("storagebinding", "list")
+        var bindingRequest = new BindingRequest(BindingName, "list")
         {
             Data = JsonSerializer.SerializeToUtf8Bytes(request),
         };
@@ -60,7 +62,7 @@ public class BlobStorageService : IBlobStorageService
 
     public async Task Delete(string blobName)
     {
-        var bindingRequest = new BindingRequest("storagebinding", "delete")
+        var bindingRequest = new BindingRequest(BindingName, "delete")
         {
             Data = null,
             Metadata =

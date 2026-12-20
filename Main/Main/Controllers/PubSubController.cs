@@ -28,7 +28,7 @@ public class PubSubController : ControllerBase
         return Ok();
     }
     
-    [Topic("messagebus", "pub-sub-receive")]
+    [Topic(PubSubService.PubSubName, "pub-sub-receive")]
     [HttpPost("pub-sub-receive")]
     public IActionResult ReceiveMessage([FromBody] PubSubMessageDto messageDto)
     {
@@ -43,7 +43,7 @@ public class PubSubController : ControllerBase
         return Ok();
     }
     
-    [Topic("messagebus", "pub-sub-filter", "event.data.version ==\"1\"", 1)]
+    [Topic(PubSubService.PubSubName, "pub-sub-filter", "event.data.version ==\"1\"", 1)]
     [HttpPost("version-1")]
     public IActionResult ReceiveMessageVersion1([FromBody] PubSubMessageDto messageDto)
     {
@@ -51,7 +51,7 @@ public class PubSubController : ControllerBase
         return Ok();
     }
     
-    [Topic("messagebus", "pub-sub-filter", "event.data.version ==\"2\"", 2)]
+    [Topic(PubSubService.PubSubName, "pub-sub-filter", "event.data.version ==\"2\"", 2)]
     [HttpPost("version-2")]
     public IActionResult ReceiveMessageVersion2([FromBody] PubSubMessageDto messageDto)
     {
@@ -59,14 +59,14 @@ public class PubSubController : ControllerBase
         return Ok();
     }
 
-    [Topic("messagebus", "active-messages", "deadletter-messages", false)]
+    [Topic(PubSubService.PubSubName, "active-messages", "deadletter-messages", false)]
     [HttpPost("active-message-subscription")]
     public IActionResult ReceiveActiveMessage([FromBody] PubSubMessageDto messageDto)
     {
         throw new Exception("invalid message");
     }
 
-    [Topic("messagebus", "deadletter-messages")]
+    [Topic(PubSubService.PubSubName, "deadletter-messages")]
     [HttpPost("deadletter-message-subscription")]
     public IActionResult ReceiveDeadletterMessage([FromBody] PubSubMessageDto messageDto)
     {

@@ -1,21 +1,19 @@
-using Dapr.Client;
 using Main.Models;
 
 namespace Main.Services;
 
 public class ServiceInvocationService : IServiceInvocationService
 {
-    private readonly DaprClient _daprClient;
+    private readonly HttpClient _daprHttpClient;
 
-    public ServiceInvocationService(DaprClient daprClient)
+    public ServiceInvocationService(HttpClient daprHttpClient)
     {
-        _daprClient = daprClient;
+        _daprHttpClient = daprHttpClient;
     }
     
     public async Task Invoke(ServiceInvocationDto request)
     {
-        var daprHttpClient = DaprClient.CreateInvokeHttpClient();
-        var response = await daprHttpClient.PostAsJsonAsync("http://second/api/v1.0/service-invocation", request);
+        var response = await _daprHttpClient.PostAsJsonAsync("http://second/api/v1.0/service-invocation", request);
         
         if (!response.IsSuccessStatusCode)
         {
