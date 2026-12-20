@@ -11,12 +11,14 @@ public sealed class StreamingSubscriptionService(
     private const string PubSubName = "messagebus";
     private readonly ConcurrentDictionary<string, IAsyncDisposable> _subscriptions = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private bool _disposed;
 
     public async Task<bool> SubscribeAsync(string topic)
     {
         await _gate.WaitAsync();
         try
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
             if (_subscriptions.ContainsKey(topic))
                 return false;
 
@@ -60,19 +62,27 @@ public sealed class StreamingSubscriptionService(
 
     public async ValueTask DisposeAsync()
     {
-        foreach (var (topic, subscription) in _subscriptions)
+        await _gate.WaitAsync();
+        try
         {
-            try
+            _disposed = true;
+            foreach (var (topic, subscription) in _subscriptions)
             {
-                await subscription.DisposeAsync();
+                try
+                {
+                    await subscription.DisposeAsync();
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Failed to dispose subscription on {Topic}", topic);
+                }
             }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "Failed to dispose subscription on {Topic}", topic);
-            }
-        }
 
-        _subscriptions.Clear();
-        _gate.Dispose();
+            _subscriptions.Clear();
+        }
+        finally
+        {
+            _gate.Release(); // semaphore intentionally not disposed: late waiters then hit _disposed instead of ObjectDisposedException from the semaphore
+        }
     }
 }
