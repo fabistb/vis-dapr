@@ -135,23 +135,57 @@ public sealed class OrderControllerTests
     }
 
     [TestMethod]
-    public async Task Respond_AwaitingOffer_RaisesEventAndReturnsAccepted()
+    public async Task Respond_EventApplied_RaisesEventAndReturnsAccepted()
     {
-        State("o", customStatus: OrderProcessingWorkflow.AwaitingOfferStatus);
+        States("o", Awaiting(), Awaiting(), BuildState("o"));
 
         (await _controller.Respond("o", new OfferResponse(true))).Should().BeOfType<AcceptedAtActionResult>()
             .Which.ActionName.Should().Be(nameof(OrderController.Get));
         _client.Verify(c => c.RaiseEventAsync("o", OrderProcessingWorkflow.OfferResponseEvent, It.IsAny<object?>(), It.IsAny<CancellationToken>()), Times.Once());
     }
 
+    [TestMethod]
+    public async Task Respond_TimeoutWonRace_ReturnsConflict()
+    {
+        States("o", Awaiting(), BuildState("o", status: WorkflowRuntimeStatus.Completed,
+            output: new OrderResult("o", OrderStatus.Expired, 1m, "Offer expired")));
+
+        (await _controller.Respond("o", new OfferResponse(true))).Should().BeOfType<ConflictObjectResult>();
+    }
+
+    [TestMethod]
+    public async Task Respond_NotConfirmedInTime_ReturnsAccepted()
+    {
+        State("o", customStatus: OrderProcessingWorkflow.AwaitingOfferStatus);
+        var controller = new OrderController(_client.Object)
+        {
+            ControllerContext = _controller.ControllerContext, ConfirmTimeout = TimeSpan.FromMilliseconds(50),
+        };
+
+        (await controller.Respond("o", new OfferResponse(true))).Should().BeOfType<AcceptedAtActionResult>();
+    }
+
+    private static WorkflowState Awaiting() => BuildState("o", customStatus: OrderProcessingWorkflow.AwaitingOfferStatus);
+
     private void State(string id, bool exists = true, WorkflowRuntimeStatus status = WorkflowRuntimeStatus.Running,
+        string? customStatus = null, OrderResult? output = null, WorkflowTaskFailureDetails? failure = null) =>
+        _client.Setup(c => c.GetWorkflowStateAsync(id, It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(BuildState(id, exists, status, customStatus, output, failure));
+
+    // Successive GetWorkflowStateAsync calls return these states in order.
+    private void States(string id, params WorkflowState[] states)
+    {
+        var setup = _client.SetupSequence(c => c.GetWorkflowStateAsync(id, It.IsAny<bool>(), It.IsAny<CancellationToken>()));
+        foreach (var state in states) setup = setup.ReturnsAsync(state);
+    }
+
+    private static WorkflowState BuildState(string id, bool exists = true, WorkflowRuntimeStatus status = WorkflowRuntimeStatus.Running,
         string? customStatus = null, OrderResult? output = null, WorkflowTaskFailureDetails? failure = null)
     {
         var serializer = new Mock<IDaprSerializer>();
         serializer.Setup(s => s.Deserialize<string>(It.IsAny<string>())).Returns(customStatus);
         serializer.Setup(s => s.Deserialize<OrderResult>(It.IsAny<string>())).Returns(output);
-        _client.Setup(c => c.GetWorkflowStateAsync(id, It.IsAny<bool>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(NewState(exists ? NewMetadata(id, status, serializer.Object, failure) : null));
+        return NewState(exists ? NewMetadata(id, status, serializer.Object, failure) : null);
     }
 
     // WorkflowState and WorkflowMetadata have only internal constructors, so build them reflectively.

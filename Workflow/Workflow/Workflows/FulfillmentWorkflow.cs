@@ -10,12 +10,13 @@ internal sealed class FulfillmentWorkflow : Workflow<FulfillmentRequest, Fulfill
     {
         var order = input.Order;
 
-        if (!await context.CallActivityAsync<bool>(nameof(ReserveStockActivity), order))
-            return new FulfillmentResult(OrderStatus.OutOfStock, "Stock could not be reserved");
-
         PaymentResult payment;
         try
         {
+            // Inside the try: a failed reserve may still have committed, and release is a no-op if it did not.
+            if (!await context.CallActivityAsync<bool>(nameof(ReserveStockActivity), order))
+                return new FulfillmentResult(OrderStatus.OutOfStock, "Stock could not be reserved");
+
             payment = await context.CallActivityAsync<PaymentResult>(
                 nameof(ProcessPaymentActivity), new PaymentRequest(order.OrderId, order.CustomerId, input.TotalPrice));
 
@@ -24,7 +25,7 @@ internal sealed class FulfillmentWorkflow : Workflow<FulfillmentRequest, Fulfill
         }
         catch (WorkflowTaskFailedException)
         {
-            // An activity failed after its retries: release the reservation, then fail the workflow.
+            // An activity failed after its retries: release any reservation, then fail the workflow.
             await context.CallActivityAsync<bool>(nameof(ReleaseStockActivity), order);
             throw;
         }

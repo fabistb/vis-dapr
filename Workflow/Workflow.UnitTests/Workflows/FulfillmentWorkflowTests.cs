@@ -83,6 +83,21 @@ public sealed class FulfillmentWorkflowTests
 
         result.Status.Should().Be(OrderStatus.OutOfStock);
         Called(nameof(ShipOrderActivity), Times.Never());
+        Called(nameof(ReleaseStockActivity), Times.Never());
+    }
+
+    [TestMethod]
+    public async Task ReserveThrows_ReleasesStockAndRethrows()
+    {
+        // The write may have committed before the activity failed, so compensate anyway.
+        _ctx.Setup(c => c.CallActivityAsync<bool>(nameof(ReserveStockActivity), It.IsAny<OrderRequest>(), It.IsAny<WorkflowTaskOptions?>()))
+            .ThrowsAsync(new WorkflowTaskFailedException("failed", new WorkflowTaskFailureDetails("Error", "boom", null)));
+
+        var act = () => new FulfillmentWorkflow().RunAsync(_ctx.Object, _request);
+
+        await act.Should().ThrowAsync<WorkflowTaskFailedException>();
+        _ctx.Verify(c => c.CallActivityAsync<PaymentResult>(nameof(ProcessPaymentActivity), It.IsAny<PaymentRequest>(), It.IsAny<WorkflowTaskOptions?>()), Times.Never());
+        Called(nameof(ReleaseStockActivity), Times.Once());
     }
 
     private void Activity<T>(string name, T result) =>

@@ -55,12 +55,14 @@ public class OrderController(IDaprWorkflowClient workflowClient) : ControllerBas
         });
     }
 
+    // How long Respond waits for the workflow to pick up the event before answering "submitted".
+    internal TimeSpan ConfirmTimeout { get; init; } = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ConfirmPollInterval = TimeSpan.FromMilliseconds(200);
+
     [HttpPost("{id}/response")]
     public async Task<IActionResult> Respond(string id, [FromBody] OfferResponse response)
     {
-        // Dapr has no conditional raise, so this pre-check only rejects the obvious cases.
-        // The workflow can still time out before the event lands: 202 means submitted, and the
-        // workflow output (Location: GET) is the source of truth, e.g. Expired instead of Completed.
+        // Dapr drops events for unknown or finished workflows, so reject the obvious cases first.
         var state = await workflowClient.GetWorkflowStateAsync(id, getInputsAndOutputs: true);
         if (!state.Exists) return NotFound();
         if (state.IsWorkflowCompleted) return Conflict($"Order {id} is already {state.RuntimeStatus}");
@@ -68,6 +70,28 @@ public class OrderController(IDaprWorkflowClient workflowClient) : ControllerBas
             return Conflict($"Order {id} is not waiting for an offer response");
 
         await workflowClient.RaiseEventAsync(id, OrderProcessingWorkflow.OfferResponseEvent, response);
+
+        // Dapr has no conditional raise, so reconcile instead: wait until the workflow leaves the offer step,
+        // then tell an applied response apart from a timeout that won the race.
+        var aborted = HttpContext.RequestAborted;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(aborted);
+        cts.CancelAfter(ConfirmTimeout);
+        try
+        {
+            while ((state = await workflowClient.GetWorkflowStateAsync(id, getInputsAndOutputs: true, cts.Token))
+                   .ReadCustomStatusAs<string>() == OrderProcessingWorkflow.AwaitingOfferStatus)
+                await Task.Delay(ConfirmPollInterval, cts.Token);
+        }
+        catch (Exception e) when (!aborted.IsCancellationRequested &&
+                                  e is OperationCanceledException or RpcException { StatusCode: Grpc.Core.StatusCode.Cancelled or Grpc.Core.StatusCode.DeadlineExceeded })
+        {
+            // Still waiting: the event is buffered and the timer has not fired, so it will most likely apply; GET has the outcome.
+            return AcceptedAtAction(nameof(Get), new { id, v = HttpContext.RequestedApiVersion?.ToString() }, null);
+        }
+
+        if (state.RuntimeStatus == WorkflowRuntimeStatus.Completed && state.ReadOutputAs<OrderResult>()?.Status == OrderStatus.Expired)
+            return Conflict($"Offer for order {id} expired before the response arrived");
+
         return AcceptedAtAction(nameof(Get), new { id, v = HttpContext.RequestedApiVersion?.ToString() }, null);
     }
 }

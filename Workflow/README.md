@@ -29,7 +29,7 @@ Starting the app alone (IDE or `dotnet run`) starts no sidecar, so workflows fai
 See `Workflow/requests/workflow.http`.
 - `POST /api/v1/orders` starts an order workflow
 - `GET /api/v1/orders/{id}` returns the workflow status
-- `POST /api/v1/orders/{id}/response` accepts or declines the offer (raises an external event); Dapr has no conditional raise, so the state check is best-effort: 202 means submitted (Location points to GET), and the workflow output is the outcome (e.g. `Expired` if the offer timed out first)
+- `POST /api/v1/orders/{id}/response` accepts or declines the offer (raises an external event); Dapr has no conditional raise, so after raising it waits up to 5 s for the workflow to leave the offer step: 409 if the offer expired first, otherwise 202 (Location points to GET for the outcome)
 
 Order id is the workflow instance id. Seeded products: `widget`, `gadget`, `gizmo` (stock 5), `sold-out`.
 Payment fails for customer `blocked` or totals above 10000. Orders of 100 or more get 10% off.
