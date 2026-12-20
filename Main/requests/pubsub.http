@@ -58,3 +58,28 @@ Content-Type: application/json
   "version": "2",
   "message": "deadlettered message"
 }
+
+### PubSub streaming: 1. subscribe to a new topic at runtime
+POST http://localhost:5070/api/v1.0/pub-sub-streaming/subscriptions/stream-demo
+
+### PubSub streaming: 2. publish (received by the streaming handler, see app log)
+POST http://localhost:5070/api/v1.0/pub-sub-streaming/publish/stream-demo
+Content-Type: application/json
+
+{
+  "message": "hello streaming"
+}
+
+### PubSub streaming: 3. list active subscriptions
+GET http://localhost:5070/api/v1.0/pub-sub-streaming/subscriptions
+
+### PubSub streaming: 4. unsubscribe
+DELETE http://localhost:5070/api/v1.0/pub-sub-streaming/subscriptions/stream-demo
+
+### PubSub streaming: 5. publish again (no receiver)
+POST http://localhost:5070/api/v1.0/pub-sub-streaming/publish/stream-demo
+Content-Type: application/json
+
+{
+  "message": "nobody listens"
+}

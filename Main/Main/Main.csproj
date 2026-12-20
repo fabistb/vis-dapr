@@ -15,6 +15,7 @@
       <PackageReference Include="Dapr.AspNetCore" Version="1.19.1" />
       <PackageReference Include="Dapr.Extensions.Configuration" Version="1.19.1" />
       <PackageReference Include="Dapr.Jobs" Version="1.19.1" />
+      <PackageReference Include="Dapr.Messaging" Version="1.19.1" />
       <PackageReference Include="Asp.Versioning.Mvc" Version="10.2.1" />
     </ItemGroup>
 
