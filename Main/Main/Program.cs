@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Dapr.AI.Conversation.Extensions;
 using Dapr.Jobs.Extensions;
+using Dapr.Messaging.PublishSubscribe.Extensions;
 using Main.Actors;
 using Main.Infrastructure;
 using Main.Services;
@@ -27,9 +28,11 @@ builder.Services.AddTransient<IResiliencyService, ResiliencyService>();
 builder.Services.AddTransient<ICryptographyService, CryptographyService>();
 builder.Services.AddTransient<IConversationService, ConversationService>();
 builder.Services.AddTransient<IJobsService, JobsService>();
+builder.Services.AddSingleton<IStreamingSubscriptionService, StreamingSubscriptionService>();
 
 builder.Services.AddDaprConversationClient();
 builder.Services.AddDaprJobsClient();
+builder.Services.AddDaprPubSubClient();
 
 builder.Services.AddActors(options =>
 {
