@@ -52,6 +52,8 @@ public sealed class SecondApiTests
                   value: {_environment.RedisContainer!.NetworkAlias}:{RedisContainerPort}
                 - name: redisPassword
                   value: ""
+                - name: keyPrefix
+                  value: name
             """, ct);
 
         _app = await DaprHarnessBuilder.ForHarness(harness)
