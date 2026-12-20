@@ -65,30 +65,6 @@ public class StateStoreController : ControllerBase
         return new BadRequestObjectResult("eTag mismatch");
     }
 
-    [HttpGet("filter-by-name")]
-    public async Task<IActionResult> FilterByName()
-    {
-        var result = await _stateStoreService.FilterByFirstName();
-
-        return new OkObjectResult(result);
-    }
-
-    [HttpGet("sort-by-age")]
-    public async Task<IActionResult> SortByName()
-    {
-        var result = await _stateStoreService.SortByAge();
-
-        return new OkObjectResult(result);
-    }
-
-    [HttpGet("page")]
-    public async Task<IActionResult> Page()
-    {
-        var result = await _stateStoreService.Page();
-
-        return new OkObjectResult(result);
-    }
-
     [HttpPost("set-shared-state")]
     public async Task<IActionResult> SetSharedState([FromBody] StateStoreDto request)
     {
