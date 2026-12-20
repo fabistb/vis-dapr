@@ -1,16 +1,15 @@
+using Asp.Versioning;
 using Dapr.AI.Conversation.Extensions;
 using Dapr.Jobs.Extensions;
 using Main.Actors;
 using Main.Infrastructure;
 using Main.Services;
-using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.RegisterDaprClientAndSecretStore();
+builder.AddDaprClientAndSecretStore();
 
 // Add services to the container.
 builder.Services.AddHttpClient();
-builder.Services.AddDaprClient();
 builder.Services.AddControllers().AddDapr();
 builder.Services.AddHealthChecks();
 
@@ -41,36 +40,28 @@ builder.Services.AddApiVersioning(v =>
 {
     v.ReportApiVersions = true;
     v.AssumeDefaultVersionWhenUnspecified = true;
+    v.ApiVersionReader = new UrlSegmentApiVersionReader();
     v.DefaultApiVersion = new ApiVersion(1, 0);
-});
-
-
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddDaprSidekick(builder.Configuration);
-}
+}).AddMvc();
 
 
 // Configure the HTTP request pipeline
 var app = builder.Build();
 
-app.MapDaprScheduledJobHandler((string jobName, ReadOnlyMemory<byte> jobPayload, ILogger logger,
-    CancellationToken cancellationToken) =>
-{
-    logger?.LogInformation("Receive trigger invocation for job '{jobName'", jobName);
-});
-
-app.UseRouting();
 app.UseHttpsRedirection();
 app.UseAuthorization();
 app.UseCloudEvents();
 
-app.UseEndpoints(endpoints =>
+app.MapHealthChecks("/health");
+app.MapControllers();
+app.MapSubscribeHandler();
+app.MapActorsHandlers();
+
+app.MapDaprScheduledJobHandler((string jobName, ReadOnlyMemory<byte> jobPayload, ILogger<Program> logger,
+    CancellationToken cancellationToken) =>
 {
-    endpoints.MapHealthChecks("/health");
-    endpoints.MapControllers();
-    endpoints.MapSubscribeHandler();
-    endpoints.MapActorsHandlers();
+    cancellationToken.ThrowIfCancellationRequested();
+    logger.LogInformation("Receive trigger invocation for job '{JobName}'", jobName);
 });
 
 app.MapMethods("/servicebusqueue", new[] {"OPTIONS"}, () => "servicebusqueue input binding is available");

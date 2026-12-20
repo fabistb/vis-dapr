@@ -1,5 +1,13 @@
 # Main
 
+## Run
+Requires the Dapr CLI (`dapr init`). Start the application together with its Dapr sidecar (see `dapr.yaml`):
+```bash
+cd Main
+dapr run -f .
+```
+Stop it with `dapr stop -f .`.
+
 # State Store
 ## Query state store
 Because of simplicity reasons and to ensure that this example application runs on as many clients as possible a mongo db ist used for the state store query example.
@@ -40,12 +48,4 @@ Navigate to the folder where the keys should be created and run the following co
 ```bash
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out cryptokey.pem
 openssl rand -out symmetric-key-256 32
-```
-
-# Jobs
-Dapr Sidekick is currently not able to connect to the dapr-scheduler service.
-To ensure that the Jobs example is still working, comment out Sidekick in the `Program.cs` and then run the following command to start the application.
-
-```bash
-dapr run --app-id main --components-path ./components --config ./configuration.yaml --dapr-http-port 3500 --dapr-grpc-port 53570 --app-port 5070
 ```

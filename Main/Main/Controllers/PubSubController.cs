@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Dapr;
 using Main.Models;
 using Main.Services;
@@ -6,6 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace Main.Controllers;
 
 [ApiController]
+[ApiVersion("1.0")]
+// Literal route: Dapr's MapSubscribe handler (Dapr.AspNetCore) throws on parameterized route segments like {v:apiVersion}.
 [Route("api/v1.0/pub-sub")]
 public class PubSubController : ControllerBase
 {
@@ -27,9 +30,9 @@ public class PubSubController : ControllerBase
     
     [Topic("messagebus", "pub-sub-receive")]
     [HttpPost("pub-sub-receive")]
-    public async Task<IActionResult> ReceiveMessage([FromBody] PubSubMessageDto messageDto)
+    public IActionResult ReceiveMessage([FromBody] PubSubMessageDto messageDto)
     {
-        _logger.LogInformation($"PubSub message: {messageDto.Message}");
+        _logger.LogInformation("PubSub message: {Message}", messageDto.Message);
         return Ok();
     }
     
@@ -42,32 +45,32 @@ public class PubSubController : ControllerBase
     
     [Topic("messagebus", "pub-sub-filter", "event.data.version ==\"1\"", 1)]
     [HttpPost("version-1")]
-    public async Task<IActionResult> ReceiveMessageVersion1([FromBody] PubSubMessageDto messageDto)
+    public IActionResult ReceiveMessageVersion1([FromBody] PubSubMessageDto messageDto)
     {
-        _logger.LogInformation($"PubSub filter message: {messageDto.Message}");
+        _logger.LogInformation("PubSub filter message: {Message}", messageDto.Message);
         return Ok();
     }
     
     [Topic("messagebus", "pub-sub-filter", "event.data.version ==\"2\"", 2)]
     [HttpPost("version-2")]
-    public async Task<IActionResult> ReceiveMessageVersion2([FromBody] PubSubMessageDto messageDto)
+    public IActionResult ReceiveMessageVersion2([FromBody] PubSubMessageDto messageDto)
     {
-        _logger.LogInformation($"PubSub filter message: {messageDto.Message}");
+        _logger.LogInformation("PubSub filter message: {Message}", messageDto.Message);
         return Ok();
     }
 
     [Topic("messagebus", "active-messages", "deadletter-messages", false)]
     [HttpPost("active-message-subscription")]
-    public async Task<IActionResult> ReceiveActiveMessage([FromBody] PubSubMessageDto messageDto)
+    public IActionResult ReceiveActiveMessage([FromBody] PubSubMessageDto messageDto)
     {
         throw new Exception("invalid message");
     }
 
     [Topic("messagebus", "deadletter-messages")]
     [HttpPost("deadletter-message-subscription")]
-    public async Task<IActionResult> ReceiveDeadletterMessage([FromBody] PubSubMessageDto messageDto)
+    public IActionResult ReceiveDeadletterMessage([FromBody] PubSubMessageDto messageDto)
     {
-        _logger.LogInformation($"PubSub deadletter message received: {messageDto.Message}");
+        _logger.LogInformation("PubSub deadletter message received: {Message}", messageDto.Message);
 
         return Ok();
     }

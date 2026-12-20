@@ -68,6 +68,6 @@ public class MathActor : Actor, IMathActor, IRemindable
     {
         var actorState = await StateManager.TryGetStateAsync<MathActorState>("statestore");
         actorState.Value.LastReminderCall = DateTime.UtcNow;
-        _logger.LogInformation($"Reminder Triggered. Current value: {actorState.Value.CurrentValue}");
+        _logger.LogInformation("Reminder triggered. Current value: {CurrentValue}", actorState.Value.CurrentValue);
     }
 }
