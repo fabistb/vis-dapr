@@ -80,13 +80,14 @@ public sealed class MainApiTests
 
     private static Task WriteComponent(string dir, string name, string type, string? redisHost, (string Name, string Value)? extra = null, CancellationToken ct = default)
     {
-        var metadata = redisHost is null ? "" : $"""
-              metadata:
-                - name: redisHost
-                  value: {redisHost}
-                - name: redisPassword
-                  value: ""
-            """ + (extra is { } e ? $"\n    - name: {e.Name}\n      value: {e.Value}" : "");
+        // Each line carries its own indent: "metadata:" sits under spec (2), list items at 4, values at 6.
+        var metadata = redisHost is null ? "" : string.Join("\n",
+            "  metadata:",
+            "    - name: redisHost",
+            $"      value: {redisHost}",
+            "    - name: redisPassword",
+            "      value: \"\"")
+            + (extra is { } e ? $"\n    - name: {e.Name}\n      value: {e.Value}" : "");
         return File.WriteAllTextAsync(Path.Combine(dir, $"{name}.yaml"), $"""
             apiVersion: dapr.io/v1alpha1
             kind: Component
