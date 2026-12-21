@@ -23,6 +23,18 @@ Currently available _keyPrefix_ values:
 [Dapr Docs](https://docs.dapr.io/developing-applications/building-blocks/state-management/howto-share-state/)
 
 In this example the application **main** sets the state while the application **second** reads the state.
+
+# Outbox
+Transactional outbox: a state write and the publish of an event happen atomically. The `outboxstatestore` component sets _outboxPublishPubsub_ and _outboxPublishTopic_, so every transaction on it also publishes to `outbox-orders` on `messagebus`.
+Dapr recommends one outbox and one non-outbox component per store, hence the separate component next to `statestore`.
+
+- `POST /api/v1.0/outbox`: the saved state is published.
+- `POST /api/v1.0/outbox/projection`: state keeps the full order, the event only carries a projection (`outbox.projection`).
+- `POST /api/v1.0/outbox/cloudevent`: overrides CloudEvent type, source and subject. daprd copies the state operation's metadata onto the CloudEvent as-is, so use the plain attribute names (`type`, `source`, `subject`, `datacontenttype`); the `cloudevent.*` keys from the .NET docs/SDK are not applied.
+- `POST /api/v1.0/outbox/receive`: subscriber that logs the published event.
+
+[Dapr Docs](https://docs.dapr.io/developing-applications/building-blocks/state-management/howto-outbox/)
+
 # Binding
 ## Input binding
 Dapr utilizes an _options_ request to determine if an application subscribes to an input binding.
@@ -45,7 +57,7 @@ dotnet test --solution Main.sln
 ```
 Docker is required: the integration tests start Dapr and Redis with Testcontainers.
 
-Integration tests cover state store (incl. etag), shared state store, pub/sub publish, lock, jobs, configuration, conversation (`conversation.echo`) and actors.
+Integration tests cover state store (incl. etag), shared state store, outbox (state, published order, projection and CloudEvent overrides), pub/sub publish, lock, jobs, configuration, conversation (`conversation.echo`) and actors.
 Not covered by integration tests (unit tests only):
 - Azure Blob binding and Service Bus binding: need real Azure resources.
 - Cryptography: needs generated key files (see above).
