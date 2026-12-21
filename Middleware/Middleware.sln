@@ -2,6 +2,10 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Middleware", "Middleware\Middleware.csproj", "{6384BBBC-6179-42A7-B47D-2A2347EB4B8C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Middleware.UnitTests", "Middleware.UnitTests\Middleware.UnitTests.csproj", "{231E2BE6-6D38-4365-9C2B-78B41C0290ED}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Middleware.IntegrationTests", "Middleware.IntegrationTests\Middleware.IntegrationTests.csproj", "{3C021CDF-2000-4B42-B135-A6A8F0ADA93F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +16,13 @@ Global
 		{6384BBBC-6179-42A7-B47D-2A2347EB4B8C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{6384BBBC-6179-42A7-B47D-2A2347EB4B8C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{6384BBBC-6179-42A7-B47D-2A2347EB4B8C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{231E2BE6-6D38-4365-9C2B-78B41C0290ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{231E2BE6-6D38-4365-9C2B-78B41C0290ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{231E2BE6-6D38-4365-9C2B-78B41C0290ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{231E2BE6-6D38-4365-9C2B-78B41C0290ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3C021CDF-2000-4B42-B135-A6A8F0ADA93F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3C021CDF-2000-4B42-B135-A6A8F0ADA93F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3C021CDF-2000-4B42-B135-A6A8F0ADA93F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3C021CDF-2000-4B42-B135-A6A8F0ADA93F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

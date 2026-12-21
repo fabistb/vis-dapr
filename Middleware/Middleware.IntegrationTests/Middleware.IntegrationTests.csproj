@@ -1,0 +1,23 @@
+<Project Sdk="MSTest.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Dapr.Testcontainers" Version="1.19.1" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Middleware\Middleware.csproj" />
+    </ItemGroup>
+
+    <!-- Real Dapr config/components, copied next to the test binaries so the harness uses the production files. -->
+    <ItemGroup>
+        <Content Include="..\Middleware\configuration.yaml" Link="dapr\configuration.yaml" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="..\Middleware\components\*.yaml" Link="dapr\components\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>
