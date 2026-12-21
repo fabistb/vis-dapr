@@ -1,17 +1,9 @@
-using Asp.Versioning;
+using Middleware.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllers().AddDapr();
-builder.Services.AddHealthChecks();
-
-builder.Services.AddApiVersioning(v =>
-{
-    v.ReportApiVersions = true;
-    v.ApiVersionReader = new UrlSegmentApiVersionReader();
-    v.DefaultApiVersion = new ApiVersion(1, 0);
-}).AddMvc();
+builder.Services.AddMiddlewareServices();
 
 // Configure the HTTP request pipeline.
 var app = builder.Build();
