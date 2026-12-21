@@ -1,29 +1,21 @@
-using Dapr.Client;
-
 namespace Main.Services;
 
 public class ResiliencyService : IResiliencyService
 {
     private const int NumbCalls = 300;
     
-    private readonly DaprClient _daprClient;
-    private readonly ILogger<ResiliencyService> _logger;
+    private readonly HttpClient _daprHttpClient;
 
-    public ResiliencyService(
-        DaprClient daprClient,
-        ILogger<ResiliencyService> logger)
+    public ResiliencyService(HttpClient daprHttpClient)
     {
-        _daprClient = daprClient;
-        _logger = logger;
+        _daprHttpClient = daprHttpClient;
     }
     
     public async Task ExhaustResource()
     { 
-        var daprHttpClient = DaprClient.CreateInvokeHttpClient();
-        
         for (var i = 0; i < NumbCalls; i++)
         {
-            var response = await daprHttpClient.PostAsync($"http://second/api/v1.0/resiliency?Guid={Guid.NewGuid()}", null);
+            var response = await _daprHttpClient.PostAsync($"http://second/api/v1.0/resiliency?Guid={Guid.NewGuid()}", null);
 
             if (!response.IsSuccessStatusCode)
             {

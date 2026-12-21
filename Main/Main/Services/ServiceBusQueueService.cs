@@ -6,6 +6,8 @@ namespace Main.Services;
 
 public class ServiceBusQueueService : IServiceBusQueueService
 {
+    internal const string BindingName = "servicebusqueue";
+
     private readonly DaprClient _daprClient;
 
     public ServiceBusQueueService(DaprClient daprClient)
@@ -15,7 +17,7 @@ public class ServiceBusQueueService : IServiceBusQueueService
     
     public async Task AddMessage(ServiceBusMessageDto message)
     {
-        var bindingRequest = new BindingRequest("servicebusqueue", "create")
+        var bindingRequest = new BindingRequest(BindingName, "create")
         {
             Data = JsonSerializer.SerializeToUtf8Bytes(message),
         };

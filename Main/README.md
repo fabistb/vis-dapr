@@ -37,3 +37,18 @@ Navigate to the folder where the keys should be created and run the following co
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out cryptokey.pem
 openssl rand -out symmetric-key-256 32
 ```
+
+# Tests
+```sh
+cd Main
+dotnet test --solution Main.sln
+```
+Docker is required: the integration tests start Dapr and Redis with Testcontainers.
+
+Integration tests cover state store (incl. etag), shared state store, pub/sub publish, lock, jobs, configuration, conversation (`conversation.echo`) and actors.
+Not covered by integration tests (unit tests only):
+- Azure Blob binding and Service Bus binding: need real Azure resources.
+- Cryptography: needs generated key files (see above).
+- Secret store: `secretstore.yaml` points to a local file path that does not exist in the test container.
+- Service invocation / resiliency: call the `second` app, which does not run in the test harness.
+- Streaming pub/sub and pub/sub receive handlers: unit tests only.

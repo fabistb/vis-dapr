@@ -4,6 +4,9 @@ namespace Main.Services;
 
 public class ConfigurationService : IConfigurationService
 {
+    internal const string StoreName = "configuration";
+    internal static readonly string[] Keys = ["orderId1", "orderId2"];
+
     private readonly DaprClient _daprClient;
 
     public ConfigurationService(DaprClient daprClient)
@@ -13,7 +16,7 @@ public class ConfigurationService : IConfigurationService
     
     public async Task<GetConfigurationResponse> Configuration()
     {
-        var result = await _daprClient.GetConfiguration("configuration", new[] {"orderId1", "orderId2"});
+        var result = await _daprClient.GetConfiguration(StoreName, Keys);
         return result;
     }
 }

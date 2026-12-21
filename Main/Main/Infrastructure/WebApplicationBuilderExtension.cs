@@ -5,14 +5,12 @@ namespace Main.Infrastructure;
 
 public static class WebApplicationBuilderExtension
 {
-    public static WebApplicationBuilder AddDaprClientAndSecretStore(this WebApplicationBuilder builder)
+    public static WebApplicationBuilder AddDaprSecretStore(this WebApplicationBuilder builder)
     {
-        var client = new DaprClientBuilder().Build();
-        builder.Services.AddSingleton(client);
-
+        // The DI DaprClient comes from AddMainServices; the config source needs one before the container exists.
         if (!builder.Environment.IsDevelopment())
         {
-            builder.Configuration.AddDaprSecretStore("secret-store", client);
+            builder.Configuration.AddDaprSecretStore("secret-store", new DaprClientBuilder().Build());
         }
 
         return builder;
