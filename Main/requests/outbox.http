@@ -1,0 +1,32 @@
+### Outbox: save order (state value is published)
+POST http://localhost:5070/api/v1.0/outbox
+Content-Type: application/json
+
+{
+  "id": "order-1",
+  "product": "book",
+  "quantity": 2
+}
+
+### Outbox: save order with projection (event only carries id + status)
+POST http://localhost:5070/api/v1.0/outbox/projection
+Content-Type: application/json
+
+{
+  "id": "order-2",
+  "product": "book",
+  "quantity": 2
+}
+
+### Outbox: save order with CloudEvent type/source/subject overrides
+POST http://localhost:5070/api/v1.0/outbox/cloudevent
+Content-Type: application/json
+
+{
+  "id": "order-3",
+  "product": "book",
+  "quantity": 2
+}
+
+### Outbox: get order
+GET http://localhost:5070/api/v1.0/outbox/order-1

@@ -1,8 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 using Dapr.AI.Conversation.Extensions;
 using Dapr.Client;
 using Dapr.Jobs.Extensions;
+using Dapr.Messaging.PublishSubscribe;
+using Dapr.Messaging.PublishSubscribe.Extensions;
 using Dapr.Testcontainers.Common;
 using Dapr.Testcontainers.Common.Testing;
 using Dapr.Testcontainers.Harnesses;
@@ -24,6 +28,9 @@ public sealed class MainApiTests
 {
     private const int RedisContainerPort = 6379;
 
+    private static readonly System.Collections.Concurrent.ConcurrentQueue<TopicMessage> _outboxMessages = new();
+    private static IAsyncDisposable _outboxSubscription = null!;
+    private const string OutboxTestPubSub = "outboxtestbus";
     private static DaprTestEnvironment _environment = null!;
     private static DaprTestApplication _app = null!;
     private static IServiceScope _scope = null!;
@@ -43,8 +50,12 @@ public sealed class MainApiTests
         var redisHost = $"{_environment.RedisContainer!.NetworkAlias}:{RedisContainerPort}";
 
         // Same names/types as Main/Main/components, pointed at the test Redis. The harness only provides its own actor store.
-        await WriteComponent(componentsDir, StateStoreService.SharedStoreName, "state.redis", redisHost, ("keyPrefix", "name"), ct: ct);
+        await WriteComponent(componentsDir, StateStoreService.SharedStoreName, "state.redis", redisHost, [("keyPrefix", "name")], ct);
+        await WriteComponent(componentsDir, OutboxService.StoreName, "state.redis", redisHost,
+            [("keyPrefix", "name"), ("outboxPublishPubsub", OutboxTestPubSub), ("outboxPublishTopic", OutboxService.TopicName)], ct);
         await WriteComponent(componentsDir, PubSubService.PubSubName, "pubsub.redis", redisHost, ct: ct);
+        // Test-only bus: on messagebus the app's own [Topic] subscription would compete with the test subscriber for each message.
+        await WriteComponent(componentsDir, OutboxTestPubSub, "pubsub.redis", redisHost, ct: ct);
         await WriteComponent(componentsDir, LockService.StoreName, "lock.redis", redisHost, ct: ct);
         await WriteComponent(componentsDir, ConfigurationService.StoreName, "configuration.redis", redisHost, ct: ct);
         await WriteComponent(componentsDir, ConversationService.ComponentName, "conversation.echo", redisHost: null, ct: ct);
@@ -53,10 +64,11 @@ public sealed class MainApiTests
             .ConfigureServices(builder =>
             {
                 builder.Services.AddMainServices();
-                // Jobs/Conversation clients fall back to localhost:50001 here; registered after AddMainServices so the sidecar endpoint wins.
+                // Jobs/Conversation/PubSub clients fall back to localhost:50001 here; registered after AddMainServices so the sidecar endpoint wins.
                 var grpcEndpoint = builder.Configuration["DAPR_GRPC_ENDPOINT"]!;
                 builder.Services.AddDaprJobsClient((_, b) => b.UseGrpcEndpoint(grpcEndpoint));
                 builder.Services.AddDaprConversationClient((_, b) => b.UseGrpcEndpoint(grpcEndpoint));
+                builder.Services.AddDaprPubSubClient((_, b) => b.UseGrpcEndpoint(grpcEndpoint));
                 // The entry assembly is the test project, so MVC must be told where the controllers live.
                 builder.Services.AddControllers().AddApplicationPart(typeof(StateStoreController).Assembly);
             })
@@ -68,17 +80,27 @@ public sealed class MainApiTests
             .BuildAndStartAsync();
 
         _scope = _app.CreateScope();
+        _outboxSubscription = await _scope.ServiceProvider.GetRequiredService<DaprPublishSubscribeClient>().SubscribeAsync(
+            OutboxTestPubSub, OutboxService.TopicName,
+            new DaprSubscriptionOptions(new MessageHandlingPolicy(TimeSpan.FromSeconds(30), TopicResponseAction.Retry)),
+            (message, _) =>
+            {
+                _outboxMessages.Enqueue(message);
+                return Task.FromResult(TopicResponseAction.Success);
+            },
+            ct);
     }
 
     [ClassCleanup]
     public static async Task ClassCleanup()
     {
+        if (_outboxSubscription is not null) await _outboxSubscription.DisposeAsync();
         _scope?.Dispose();
         if (_app is not null) await _app.DisposeAsync();
         if (_environment is not null) await _environment.DisposeAsync();
     }
 
-    private static Task WriteComponent(string dir, string name, string type, string? redisHost, (string Name, string Value)? extra = null, CancellationToken ct = default)
+    private static Task WriteComponent(string dir, string name, string type, string? redisHost, (string Name, string Value)[]? extra = null, CancellationToken ct = default)
     {
         // Each line carries its own indent: "metadata:" sits under spec (2), list items at 4, values at 6.
         var metadata = redisHost is null ? "" : string.Join("\n",
@@ -87,7 +109,7 @@ public sealed class MainApiTests
             $"      value: {redisHost}",
             "    - name: redisPassword",
             "      value: \"\"")
-            + (extra is { } e ? $"\n    - name: {e.Name}\n      value: {e.Value}" : "");
+            + string.Concat((extra ?? []).Select(e => $"\n    - name: {e.Name}\n      value: {e.Value}"));
         return File.WriteAllTextAsync(Path.Combine(dir, $"{name}.yaml"), $"""
             apiVersion: dapr.io/v1alpha1
             kind: Component
@@ -177,6 +199,78 @@ public sealed class MainApiTests
         var response = await http.PostAsJsonAsync("api/v1.0/pub-sub/pub-sub-send", new PubSubMessageDto(null, "hi"), TestContext.CancellationToken);
 
         Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task Outbox_SaveThenGet_ReturnsOrder()
+    {
+        var expected = new OutboxOrderDto("it-order-1", "book", 2);
+        using var http = Http;
+
+        var save = await http.PostAsJsonAsync("api/v1.0/outbox", expected, TestContext.CancellationToken);
+        Assert.AreEqual(HttpStatusCode.OK, save.StatusCode, await save.Content.ReadAsStringAsync(TestContext.CancellationToken));
+        var actual = await http.GetFromJsonAsync<OutboxOrderDto>("api/v1.0/outbox/it-order-1", TestContext.CancellationToken);
+
+        Assert.AreEqual(expected, actual);
+    }
+
+    [TestMethod]
+    public async Task Outbox_Save_PublishesFullOrderAsJson()
+    {
+        using var http = Http;
+
+        var save = await http.PostAsJsonAsync("api/v1.0/outbox", new OutboxOrderDto("it-order-plain", "book", 2), TestContext.CancellationToken);
+        var message = await AwaitOutboxMessage("it-order-plain");
+
+        Assert.AreEqual(HttpStatusCode.OK, save.StatusCode);
+        Assert.AreEqual("application/json", message.DataContentType);
+        // Dapr hands the state bytes over as a JSON string, so the order is JSON inside a JSON string.
+        var order = JsonSerializer.Deserialize<OutboxOrderDto>(JsonSerializer.Deserialize<string>(message.Data.Span)!);
+        Assert.AreEqual(new OutboxOrderDto("it-order-plain", "book", 2), order);
+    }
+
+    [TestMethod]
+    public async Task Outbox_SaveWithProjection_PublishesProjection()
+    {
+        using var http = Http;
+
+        var save = await http.PostAsJsonAsync("api/v1.0/outbox/projection", new OutboxOrderDto("it-order-projection", "book", 2), TestContext.CancellationToken);
+        var message = await AwaitOutboxMessage("it-order-projection");
+        var payload = Encoding.UTF8.GetString(message.Data.Span);
+
+        Assert.AreEqual(HttpStatusCode.OK, save.StatusCode);
+        Assert.AreEqual("application/json", message.DataContentType);
+        StringAssert.Contains(payload, "created");
+        Assert.IsFalse(payload.Contains("book"), payload);
+    }
+
+    [TestMethod]
+    public async Task Outbox_SaveWithCloudEventOverrides_PublishesOverrides()
+    {
+        using var http = Http;
+
+        var save = await http.PostAsJsonAsync("api/v1.0/outbox/cloudevent", new OutboxOrderDto("it-order-cloudevent", "book", 2), TestContext.CancellationToken);
+        var message = await AwaitOutboxMessage("it-order-cloudevent");
+
+        Assert.AreEqual(HttpStatusCode.OK, save.StatusCode);
+        Assert.AreEqual("order.created", message.Type);
+        Assert.AreEqual("main/outbox", message.Source);
+        Assert.AreEqual("application/json", message.DataContentType);
+        Assert.AreEqual("\"it-order-cloudevent\"", message.Extensions["subject"]?.ToString()); // extension values arrive JSON-encoded
+    }
+
+    // One subscription for the whole class: later per-test subscriptions on the same topic did not receive messages.
+    // Tests share the topic, so each one picks its own message by order id.
+    private async Task<TopicMessage> AwaitOutboxMessage(string orderId)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        while (true)
+        {
+            var match = _outboxMessages.FirstOrDefault(m => Encoding.UTF8.GetString(m.Data.Span).Contains(orderId));
+            if (match is not null) return match;
+            await Task.Delay(100, timeout.Token);
+        }
     }
 
     [TestMethod]

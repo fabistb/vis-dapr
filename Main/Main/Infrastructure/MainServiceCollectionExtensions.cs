@@ -18,6 +18,7 @@ public static class MainServiceCollectionExtensions
 
         services.AddTransient<IPubSubService, PubSubService>();
         services.AddTransient<IStateStoreService, StateStoreService>();
+        services.AddTransient<IOutboxService, OutboxService>();
         services.AddTransient<ISecretStoreService, SecretStoreService>();
         services.AddTransient<IBlobStorageService, BlobStorageService>();
         services.AddTransient<IServiceBusQueueService, ServiceBusQueueService>();

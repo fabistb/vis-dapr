@@ -1,0 +1,18 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: outboxstatestore
+spec:
+  type: state.redis
+  metadata:
+    - name: redisHost
+      value: localhost:6379
+    - name: redisPassword
+      value: ""
+    # Own key namespace: the default prefix (app id) would share keys with statestore.
+    - name: keyPrefix
+      value: name
+    - name: outboxPublishPubsub
+      value: messagebus
+    - name: outboxPublishTopic
+      value: outbox-orders
