@@ -256,6 +256,7 @@ public sealed class MainApiTests
         Assert.AreEqual("order.created", message.Type);
         Assert.AreEqual("main/outbox", message.Source);
         Assert.AreEqual("application/json", message.DataContentType);
+        Assert.AreEqual("\"it-order-cloudevent\"", message.Extensions["subject"]?.ToString()); // extension values arrive JSON-encoded
     }
 
     // One subscription for the whole class: later per-test subscriptions on the same topic did not receive messages.
